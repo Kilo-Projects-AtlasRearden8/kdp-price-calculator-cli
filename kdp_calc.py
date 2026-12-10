@@ -78,4 +78,4 @@ def ebook_break_even(file_size_mb=0.0, royalty_option=70):
 
 def money(value):
     """Round to two decimals for display."""
-    return round(float(value) + 0.0, 2)
+    return round(float(value), 2)

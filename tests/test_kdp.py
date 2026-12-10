@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -106,6 +108,85 @@ class TestStorage(unittest.TestCase):
             data = json.load(fh)
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["name"], "x")
+
+
+class TestCLI(unittest.TestCase):
+    def run_cli(self, args, env_extra=None):
+        env = os.environ.copy()
+        if env_extra:
+            env.update(env_extra)
+        result = subprocess.run(
+            [sys.executable, "kdp_cli.py"] + args,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        return result
+
+    def test_cli_ebook(self):
+        result = self.run_cli(["ebook", "7.99", "--size-mb", "3", "--option", "70"])
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["kind"], "ebook")
+        self.assertEqual(data["royalty"], 5.28)
+        self.assertEqual(data["delivery_cost"], 0.45)
+
+    def test_cli_print(self):
+        result = self.run_cli(["print", "13.99", "200", "--ink", "bw"])
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["kind"], "print")
+        self.assertEqual(data["printing_cost"], 5.15)
+        self.assertEqual(data["royalty"], 3.24)
+
+    def test_cli_break_even_print(self):
+        result = self.run_cli(["break-even", "print", "200", "--ink", "bw"])
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["break_even_price"], 8.58)
+
+    def test_cli_scenario_roundtrip(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env_extra = {"KDP_DATA_DIR": tmp.name}
+        self.run_cli(
+            ["scenario", "save", "cli-book", "ebook", "7.99", "--size-mb", "3",
+             "--option", "70"],
+            env_extra=env_extra,
+        )
+        result = self.run_cli(["scenario", "list"], env_extra=env_extra)
+        self.assertIn("cli-book", result.stdout)
+        result = self.run_cli(["scenario", "show", "cli-book"], env_extra=env_extra)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["name"], "cli-book")
+
+
+class TestRoyaltyEdgeCases(unittest.TestCase):
+    def test_ebook_royalty_at_70_tier_boundaries(self):
+        # Exactly 2.99 is eligible; exactly 9.99 is eligible.
+        royalty, _ = ebook_royalty(2.99, royalty_option=70)
+        self.assertIsNotNone(royalty)
+        royalty, _ = ebook_royalty(9.99, royalty_option=70)
+        self.assertIsNotNone(royalty)
+
+    def test_ebook_royalty_70_just_outside_bounds(self):
+        royalty, _ = ebook_royalty(2.98, royalty_option=70)
+        self.assertIsNone(royalty)
+        royalty, _ = ebook_royalty(10.00, royalty_option=70)
+        self.assertIsNone(royalty)
+
+    def test_print_royalty_negative_floors(self):
+        # Price below printing cost -> royalty floors at 0.
+        royalty, cost = print_royalty(5.00, 500, "bw")
+        self.assertEqual(royalty, 0.0)
+        self.assertGreater(cost, 0.0)
+
+    def test_print_cost_single_page(self):
+        self.assertAlmostEqual(print_cost(1, "bw"), 2.15 + 0.015, places=2)
+
+    def test_ebook_delivery_scales_with_size(self):
+        self.assertAlmostEqual(ebook_delivery(10.0), 1.50, places=2)
+        self.assertAlmostEqual(ebook_delivery(0.0), 0.01, places=2)
 
 
 if __name__ == "__main__":

@@ -10,9 +10,9 @@ Files:
 - `kdp_cli.py` — executable CLI (ebook, print, break-even, scenario commands)
 - `kdp_calc.py` — pricing/royalty/break-even math
 - `kdp_storage.py` — local JSON scenario storage
-- `tests/test_kdp.py` — 14 unit tests (royalty math, break-even, storage)
+- `tests/test_kdp.py` — 23 unit tests (royalty math, break-even, storage, CLI smoke tests)
 - `LICENSE` — MIT, Copyright (c) 2026 Asdale Dynamics, LLC
-- `README.md` — usage with copy-paste commands, credits Asdale Dynamics, LLC
+- `README.md` — warm, step-by-step usage with copy-paste commands, credits Asdale Dynamics, LLC
 - `.gitignore` — excludes __pycache__, *.pyc, .kdp-cli/
 - `idea.md` — product idea record with VERDICT: BUILD
 - `STATUS.md` — this file
@@ -36,14 +36,17 @@ Storage location: `~/.kdp-cli/scenarios.json` by default, or `$KDP_DATA_DIR/scen
 
 ## Verification results
 
+- `python3 -m unittest discover -s tests`: **23 tests, OK** (print math, ebook math, storage, CLI smoke tests, royalty edge cases).
 - CLI smoke paths (ebook, print, break-even print/ebook, scenario save/list/show): all run and produce JSON output.
-- `python3 -m unittest discover -s tests`: **14 tests, OK**.
 - No TODOs, stubs, or placeholder content anywhere.
 - No API keys, secrets, or personal data in any file.
 - No `.github/workflows` directory.
-- Git initialized at `/workspace/kilo-lab/kdp-price-calculator-cli`, two commits, nothing pushed, no remote created.
+- Git initialized at `/workspace/kilo-lab/kdp-price-calculator-cli`, commits on `main`, nothing pushed, no remote created.
+- LICENSE copyright line is exactly: `Copyright (c) 2026 Asdale Dynamics, LLC`
+- Asdale Dynamics, LLC credited in README.
 
 ```
+main c3cea70 Add STATUS.md
 main 7c2b9d1 Remove __pycache__ and add .gitignore
 main d9bd7ef Initial release: KDP price calculator CLI
 ```
